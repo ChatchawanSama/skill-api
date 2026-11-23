@@ -1,0 +1,6 @@
+$kind: http-request
+name: http://localhost:8090/health
+description: ""
+url: http://localhost:8090/health
+method: GET
+order: 1000

@@ -2,12 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"time"
-
+	"github.com/fusic/skill-api/internal/handlers/rest"
 	"github.com/fusic/skill-api/internal/pkg/configurer"
+	encryptor "github.com/fusic/skill-api/internal/pkg/crypto"
 	"github.com/fusic/skill-api/internal/pkg/logger"
 	"github.com/fusic/skill-api/internal/pkg/mysql_database"
+	adaptor "github.com/fusic/skill-api/internal/repositories"
+	"github.com/fusic/skill-api/internal/services"
+	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 )
 
@@ -50,6 +55,21 @@ func main() {
 			logger.Warn(ctx, "fail close database", zap.Error(err))
 		}
 	}()
+	
+	key, err := hex.DecodeString(conf.Secret.EncryptionKey)
+	if err != nil {
+		panic(err)
+	}
+	encryptor, err := encryptor.NewAES(key)
+	if err != nil {
+		panic(err)
+	}
+	repositoryDB := adaptor.NewLoanRepository(db, encryptor)
+	service := services.NewLoanService(repositoryDB)
+	loanHandler := rest.NewLoanHandler(service)
+	
+	server := rest.NewHttpServer(conf, echo.New(), loanHandler)
 
+	server.Start(conf.Server.Address)
 	// TODO : Init repositories, services, handlers, and start the HTTP server.
 }

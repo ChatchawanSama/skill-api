@@ -44,4 +44,5 @@ type SecretConfig struct {
 	DBUser     string `envconfig:"DB_USER" required:"true"`
 	DBPassword string `envconfig:"DB_PASSWORD" required:"true"`
 	JWTSecret  string `envconfig:"JWT_SECRET" required:"true"`
+	EncryptionKey string `envconfig:"ENCRYPTION_KEY" required:"true"`
 }

@@ -8,17 +8,21 @@ import (
 type HttpServer struct {
 	config *config.AppConfig
 	server *echo.Echo
+	loanHandler LoanHandler
 	// TODO: Add handlers here, e.g. HealthCheckHandler, LoanHandler
 }
 
 func NewHttpServer(
 	cfg *config.AppConfig,
 	server *echo.Echo,
+	loanHandler LoanHandler,
 	// TODO: Dependency inject handlers here, e.g. HealthCheckHandler, LoanHandler
 ) *HttpServer {
+	server.Validator = NewValidator()
 	h := &HttpServer{
 		config: cfg,
 		server: server,
+		loanHandler: loanHandler,
 		// TODO: Initialize handlers here, e.g.: HealthCheckHandler, LoanHandler
 	}
 	h.InitRoutes()
@@ -29,12 +33,14 @@ func (h *HttpServer) InitRoutes() {
 	e := h.server
 
 	// TODO: Add routes here, e.g. health check, loan application, etc.
+	e.GET("/health", NewHealthCheckHandler().HealthCheck)
 
 	// e.Use(middleware.Recover())
 	// e.Use(middleware.Logger())
 
 	v1 := e.Group("/api/v1")
-	_ = v1
+	v1.GET("/loans/:applicationId", h.loanHandler.GetByID)
+	v1.POST("/loans", h.loanHandler.Apply)
 	// TODO: Add routes here, e.g. /loans
 }
 

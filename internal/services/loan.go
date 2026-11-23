@@ -1,15 +1,77 @@
 package services
 
+import (
+	"time"
+	"github.com/fusic/skill-api/internal/models"
+	adaptor "github.com/fusic/skill-api/internal/repositories"
+	"github.com/google/uuid"
+)
+
 //go:generate mockery --name LoanService --output ./mocks
 
 type LoanService interface {
+	GetByID(string) (models.LoanApplication, error)
+	Apply(models.ApplyLoanRequest) (models.ApplyLoanResponse, error)
 }
 
 type loanService struct {
+	loanRepo adaptor.LoanRepository
 }
 
-func NewLoanService() LoanService {
-	return &loanService{}
+func NewLoanService(loanRepo adaptor.LoanRepository) LoanService {
+	return &loanService{loanRepo}
+}
+
+func (s *loanService) GetByID(applicationID string) (loanApplication models.LoanApplication, err error) {
+	loanApplication, err = s.loanRepo.GetByID(applicationID)
+	if err != nil {
+		return models.LoanApplication{}, err
+	}
+
+	return loanApplication, err
+}
+
+func (s *loanService) Apply(req models.ApplyLoanRequest) (models.ApplyLoanResponse, error) {
+	loc, err := time.LoadLocation("Asia/Bangkok")
+	if err != nil {
+		return models.ApplyLoanResponse{}, err
+	}
+	app := models.LoanApplication{
+		ApplicationID: uuid.NewString(),
+		FullName:      req.FullName,
+		MonthlyIncome: req.MonthlyIncome,
+		LoanAmount:    req.LoanAmount,
+		LoanPurpose:   models.LoanPurpose(req.LoanPurpose),
+		Age:           req.Age,
+		PhoneNumber:   req.PhoneNumber,
+		Email:         req.Email,
+		Eligible:      false,
+		Timestamp:     time.Now().In(loc),
+		Reason:        "Eligible under base rules",
+	}
+
+	if req.MonthlyIncome < 10000 {
+		app.Reason = "Monthly income is insufficient"
+	} else if req.Age < 20 || req.Age > 60 {
+		app.Reason = "Age not in range (must be between 20-60)"
+	} else if req.LoanPurpose != "business" {
+		app.Reason = "Business loans not supported"
+	} else if req.LoanAmount > 12*req.MonthlyIncome {
+		app.Reason = "Loan amount cannot exceed 12 months of income"
+	} else {
+		app.Eligible = true
+	}
+
+	if err := s.loanRepo.Apply(app); err != nil {
+		return models.ApplyLoanResponse{}, err
+	}
+
+	return models.ApplyLoanResponse{
+		ApplicationID: app.ApplicationID,
+		Eligible:      app.Eligible,
+		Reason:        app.Reason,
+		Timestamp:     app.Timestamp,
+	}, nil
 }
 
 // TODO: implement. Generate UUID applicationId, evaluate eligibility rules (see PROJECT.md),

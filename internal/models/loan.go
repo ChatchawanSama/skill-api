@@ -23,18 +23,18 @@ func ValidLoanPurposes() []LoanPurpose {
 }
 
 type ApplyLoanRequest struct {
-	FullName      string  `json:"fullName"`
-	MonthlyIncome float64 `json:"monthlyIncome"`
-	LoanAmount    float64 `json:"loanAmount"`
-	LoanPurpose   string  `json:"loanPurpose"`
-	Age           int     `json:"age"`
-	PhoneNumber   string  `json:"phoneNumber"`
-	Email         string  `json:"email"`
+	FullName      string  `json:"fullName" validate:"required"`
+	MonthlyIncome float64 `json:"monthlyIncome" validate:"required,gte=5000,lte=5000000"`
+	LoanAmount    float64 `json:"loanAmount" validate:"required,gte=1000,lte=5000000"`
+	LoanPurpose   string  `json:"loanPurpose" validate:"required"`
+	Age           int     `json:"age" validate:"required,gt=0"`
+	PhoneNumber   string  `json:"phoneNumber" validate:"required,numeric,len=10,startswith=0"`
+	Email         string  `json:"email" validate:"required,email"`
 }
 
 type LoanApplication struct {
-	ApplicationID string      `json:"applicationId"`
-	FullName      string      `json:"fullName"`
+	ApplicationID string      `json:"applicationId" gorm:"primaryKey"`
+	FullName      string      `json:"fullName" gorm:"size:255;not null"`
 	MonthlyIncome float64     `json:"monthlyIncome"`
 	LoanAmount    float64     `json:"loanAmount"`
 	LoanPurpose   LoanPurpose `json:"loanPurpose"`
