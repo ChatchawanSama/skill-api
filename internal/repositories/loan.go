@@ -17,7 +17,6 @@ type loanRepository struct {
 }
 
 func NewLoanRepository(db *gorm.DB, enc encryptor.Encryptor) LoanRepository {
-	db.AutoMigrate(&models.LoanApplication{})
 	return &loanRepository{db: db, enc: enc}
 }
 

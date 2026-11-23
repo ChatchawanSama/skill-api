@@ -26,7 +26,7 @@ type ApplyLoanRequest struct {
 	FullName      string  `json:"fullName" validate:"required"`
 	MonthlyIncome float64 `json:"monthlyIncome" validate:"required,gte=5000,lte=5000000"`
 	LoanAmount    float64 `json:"loanAmount" validate:"required,gte=1000,lte=5000000"`
-	LoanPurpose   string  `json:"loanPurpose" validate:"required"`
+	LoanPurpose   string  `json:"loanPurpose" validate:"required,loan_purpose"`
 	Age           int     `json:"age" validate:"required,gt=0"`
 	PhoneNumber   string  `json:"phoneNumber" validate:"required,numeric,len=10,startswith=0"`
 	Email         string  `json:"email" validate:"required,email"`

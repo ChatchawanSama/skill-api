@@ -4,8 +4,10 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 
+	"github.com/fusic/skill-api/internal/models"
 	"github.com/go-playground/validator/v10"
 	"github.com/labstack/echo/v4"
 )
@@ -19,6 +21,10 @@ func NewValidator() *CustomValidator {
 
 	v.RegisterTagNameFunc(func(field reflect.StructField) string {
 		return strings.Split(field.Tag.Get("json"), ",")[0]
+	})
+
+	v.RegisterValidation("loan_purpose", func(fl validator.FieldLevel) bool {
+		return slices.Contains(models.ValidLoanPurposes(), models.LoanPurpose(fl.Field().String()))
 	})
 	return &CustomValidator{v}
 }

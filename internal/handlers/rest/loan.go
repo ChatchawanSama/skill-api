@@ -26,7 +26,7 @@ func (h *loanHandler) GetByID(c echo.Context) error {
 	applicationId := c.Param("applicationId")
 	loan, err := h.loanSrv.GetByID(applicationId)
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
+		return c.JSON(http.StatusNotFound, echo.Map{
 			"message": "Loan application not found",
 			"reason": "applicationId not found: " + applicationId,
 		})

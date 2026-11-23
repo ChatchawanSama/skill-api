@@ -64,7 +64,8 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	repositoryDB := adaptor.NewLoanRepository(db, encryptor)
+
+	repositoryDB := adaptor.NewLoanRepository(db, encryptor) // 
 	service := services.NewLoanService(repositoryDB)
 	loanHandler := rest.NewLoanHandler(service)
 	
