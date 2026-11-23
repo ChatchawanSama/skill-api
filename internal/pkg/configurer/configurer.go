@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/fusic/skill-api/internal/config"
+	"github.com/go-playground/validator/v10"
 	"github.com/joho/godotenv"
 	"github.com/kelseyhightower/envconfig"
 	"github.com/spf13/viper"
@@ -22,11 +23,15 @@ func LoadConfig() *config.AppConfig {
 	}
 
 	var cfg config.AppConfig
-
+	
 	if err := viper.Unmarshal(&cfg); err != nil {
 		log.Fatalf("cannot unmarshal config: %v", err)
 	}
-
+	
+	v := validator.New()
+	if err := v.Struct(cfg); err != nil {
+		log.Fatalf("invalid config: %v", err)
+	}
 	return &cfg
 }
 
