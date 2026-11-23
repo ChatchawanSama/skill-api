@@ -2,7 +2,9 @@ package services
 
 import (
 	"time"
+
 	"github.com/fusic/skill-api/internal/models"
+	encryptor "github.com/fusic/skill-api/internal/pkg/crypto"
 	adaptor "github.com/fusic/skill-api/internal/repositories"
 	"github.com/google/uuid"
 )
@@ -16,15 +18,25 @@ type LoanService interface {
 
 type loanService struct {
 	loanRepo adaptor.LoanRepository
+	encryptor encryptor.Encryptor
 }
 
-func NewLoanService(loanRepo adaptor.LoanRepository) LoanService {
-	return &loanService{loanRepo}
+func NewLoanService(loanRepo adaptor.LoanRepository, encryptor encryptor.Encryptor) LoanService {
+	return &loanService{loanRepo, encryptor}
 }
 
 func (s *loanService) GetByID(applicationID string) (loanApplication models.LoanApplication, err error) {
 	loanApplication, err = s.loanRepo.GetByID(applicationID)
 	if err != nil {
+		return models.LoanApplication{}, err
+	}
+	if loanApplication.FullName, err = s.encryptor.Decrypt(loanApplication.FullName); err != nil {
+		return models.LoanApplication{}, err
+	}
+	if loanApplication.PhoneNumber, err = s.encryptor.Decrypt(loanApplication.PhoneNumber); err != nil {
+		return models.LoanApplication{}, err
+	}
+	if loanApplication.Email, err = s.encryptor.Decrypt(loanApplication.Email); err != nil {
 		return models.LoanApplication{}, err
 	}
 
@@ -62,6 +74,16 @@ func (s *loanService) Apply(req models.ApplyLoanRequest) (models.ApplyLoanRespon
 		app.Eligible = true
 	}
 
+	if app.FullName, err = s.encryptor.Encrypt(app.FullName); err != nil {
+		return models.ApplyLoanResponse{}, err
+	}
+	if app.PhoneNumber, err = s.encryptor.Encrypt(app.PhoneNumber); err != nil {
+		return models.ApplyLoanResponse{}, err
+	}
+	if app.Email, err = s.encryptor.Encrypt(app.Email); err != nil {
+		return models.ApplyLoanResponse{}, err
+	}
+	
 	if err := s.loanRepo.Apply(app); err != nil {
 		return models.ApplyLoanResponse{}, err
 	}

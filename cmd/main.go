@@ -65,8 +65,8 @@ func main() {
 		panic(err)
 	}
 
-	repositoryDB := adaptor.NewLoanRepository(db, encryptor) // 
-	service := services.NewLoanService(repositoryDB)
+	repositoryDB := adaptor.NewLoanRepository(db) // 
+	service := services.NewLoanService(repositoryDB, encryptor)
 	loanHandler := rest.NewLoanHandler(service)
 	
 	server := rest.NewHttpServer(conf, echo.New(), loanHandler)
