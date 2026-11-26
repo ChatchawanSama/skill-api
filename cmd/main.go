@@ -23,10 +23,18 @@ func main() {
 	// load config
 	conf := configurer.LoadConfig()
 
+
 	// load secret env
 	configurer.LoadSecret(&conf.Secret)
 
 	fmt.Println("Config loaded:", conf)
+
+	// setting timezone
+	loc, err := time.LoadLocation(conf.Server.TimeZone)
+	if err != nil {
+		panic(err)
+	}
+	time.Local = loc
 
 	// database
 	db, err := mysql_database.Connect(&mysql_database.MysqlConfig{
@@ -42,6 +50,7 @@ func main() {
 		Loc:                 time.Local,
 	})
 
+	
 	if err != nil {
 		logger.Fatal(ctx, "fail connect database", zap.Error(err))
 	}
@@ -65,12 +74,11 @@ func main() {
 		panic(err)
 	}
 
-	repositoryDB := adaptor.NewLoanRepository(db) // 
+	repositoryDB := adaptor.NewLoanRepository(db)
 	service := services.NewLoanService(repositoryDB, encryptor)
 	loanHandler := rest.NewLoanHandler(service)
 	
 	server := rest.NewHttpServer(conf, echo.New(), loanHandler)
 
 	server.Start(conf.Server.Address)
-	// TODO : Init repositories, services, handlers, and start the HTTP server.
 }

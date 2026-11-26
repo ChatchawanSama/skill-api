@@ -39,11 +39,8 @@ func (s *loanService) GetByID(applicationID string) (loanApplication models.Loan
 }
 
 func (s *loanService) Apply(req models.ApplyLoanRequest) (models.ApplyLoanResponse, error) {
-	loc, err := time.LoadLocation("Asia/Bangkok")
-	if err != nil {
-		return models.ApplyLoanResponse{}, err
-	}
-	app := models.LoanApplication{
+
+	app := models.LoanApplication{ // ชื่อ, ทำหลังจาก business logic
 		ApplicationID: uuid.NewString(),
 		FullName:      req.FullName,
 		MonthlyIncome: req.MonthlyIncome,
@@ -53,12 +50,12 @@ func (s *loanService) Apply(req models.ApplyLoanRequest) (models.ApplyLoanRespon
 		PhoneNumber:   req.PhoneNumber,
 		Email:         req.Email,
 		Eligible:      false,
-		Timestamp:     time.Now().In(loc),
-		Reason:        "Eligible under base rules",
+		Timestamp:     time.Now(), // ใช้ time.now ?
+		Reason:        "Eligible under base rules", // folder constance, path เดียวกับ service
 	}
 
-	if req.MonthlyIncome < 10000 {
-		app.Reason = "Monthly income is insufficient"
+	if req.MonthlyIncome < 10000 { // function ได้
+		app.Reason = "Monthly income is insufficient" // สามารถสร้าง constance มาก่อนได้
 	} else if req.Age < 20 || req.Age > 60 {
 		app.Reason = "Age not in range (must be between 20-60)"
 	} else if req.LoanPurpose != "business" {
@@ -69,7 +66,8 @@ func (s *loanService) Apply(req models.ApplyLoanRequest) (models.ApplyLoanRespon
 		app.Eligible = true
 	}
 
-	if app.FullName, err = s.encryptor.Encrypt(app.FullName); err != nil {
+	var err error
+	if app.FullName, err = s.encryptor.Encrypt(app.FullName); err != nil { // function ได้
 		return models.ApplyLoanResponse{}, err
 	}
 	if app.PhoneNumber, err = s.encryptor.Encrypt(app.PhoneNumber); err != nil {
