@@ -12,6 +12,7 @@ import (
 type LoanHandler interface {
 	GetByID(c echo.Context) error
 	Apply(c echo.Context) error
+	GetAll(c echo.Context) error
 }
 
 type loanHandler struct {
@@ -45,19 +46,47 @@ func (h *loanHandler) Apply(c echo.Context) error {
 	}
 	
 	if err := c.Validate(&req); err != nil {
-		return err
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid request body",
+			"reason": err.Error(),
+		})
 	}
 
 	loanRes, err := h.loanSrv.Apply(req)
 	if err != nil {
 		return c.JSON(http.StatusOK, echo.Map{
-			"message": "don't do like this again!",
+			"message": "Loan apply fail!",
 			"reason": err.Error(),
 		})
 	}
 	return c.JSON(http.StatusOK, loanRes)
 }
 
+func (h *loanHandler) GetAll(c echo.Context) (err error) {
+	query := models.ListLoansQuery{Page: 1, Limit: 10}
+	if err = c.Bind(&query); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid query",
+			"reason": err.Error(),
+		})
+	}
+
+	if err = c.Validate(&query); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "invalid query",
+			"reason": err.Error(),
+		})
+	}
+	
+	loanRes, err := h.loanSrv.GetAll(query)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"error": err.Error(),
+		})
+	}
+
+	return c.JSON(http.StatusOK, loanRes)
+}
 
 
 // {

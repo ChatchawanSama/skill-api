@@ -23,7 +23,7 @@ func ValidLoanPurposes() []LoanPurpose {
 }
 
 type ApplyLoanRequest struct {
-	FullName      string  `json:"fullName" validate:"required"`
+	FullName      string  `json:"fullName" validate:"required,min=2,max=255"`
 	MonthlyIncome float64 `json:"monthlyIncome" validate:"required,gte=5000,lte=5000000"`
 	LoanAmount    float64 `json:"loanAmount" validate:"required,gte=1000,lte=5000000"`
 	LoanPurpose   string  `json:"loanPurpose" validate:"required,loan_purpose"`
@@ -60,8 +60,8 @@ type ListLoansResponse struct {
 }
 
 type ListLoansQuery struct {
-	Page     int    `query:"page"`
-	Limit    int    `query:"limit"`
-	Eligible *bool  `query:"eligible"`
-	Purpose  string `query:"purpose"`
+	Page     int    `query:"page" validate:"gte=1"`
+	Limit    int    `query:"limit" validate:"gte=1"`
+	Eligible *bool  `query:"eligible" validate:"omitempty"`
+	Purpose  string `query:"purpose" validate:"omitempty,loan_purpose"` // onitempty คือ ถ้า data ที่เข้ามาเป็นค่าว่าง จะไม่ validate ต่อ
 }

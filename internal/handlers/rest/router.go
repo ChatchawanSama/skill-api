@@ -41,6 +41,7 @@ func (h *HttpServer) InitRoutes() {
 	v1 := e.Group("/api/v1")
 	v1.GET("/loans/:applicationId", h.loanHandler.GetByID)
 	v1.POST("/loans", h.loanHandler.Apply)
+	v1.GET("/loans", h.loanHandler.GetAll)
 	// TODO: Add routes here, e.g. /loans
 }
 

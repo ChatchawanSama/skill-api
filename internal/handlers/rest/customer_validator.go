@@ -2,14 +2,12 @@ package rest
 
 import (
 	"errors"
-	"net/http"
 	"reflect"
 	"slices"
 	"strings"
 
 	"github.com/fusic/skill-api/internal/models"
 	"github.com/go-playground/validator/v10"
-	"github.com/labstack/echo/v4"
 )
 
 type CustomValidator struct {
@@ -37,10 +35,11 @@ func (cv *CustomValidator) Validate(i interface{}) error {
 
 	var verrs validator.ValidationErrors
 	if !errors.As(err, &verrs) {
-		return echo.NewHTTPError(http.StatusBadRequest, echo.Map{
-			"message": "Invalid request body",
-			"reason": err.Error(),
-		})
+		return err
+		// return echo.NewHTTPError(http.StatusBadRequest, echo.Map{
+		// 	"message": "Invalid request body",
+		// 	"reason": err.Error(),
+		// })		
 	}
 
 	var missing, invalid []string
@@ -60,8 +59,10 @@ func (cv *CustomValidator) Validate(i interface{}) error {
 		errMsg = invalid[0] + " must be a valid " + invalid[0]
 	}
 
-	return echo.NewHTTPError(http.StatusBadRequest, echo.Map{
-		"message": "Invalid request body",
-		"reason": errMsg,
-	})
+	return errors.New(errMsg)
+
+	// return echo.NewHTTPError(http.StatusBadRequest, echo.Map{
+	// 	"message": "Invalid request body",
+	// 	"reason": errMsg,
+	// })
 }

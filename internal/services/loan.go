@@ -2,7 +2,6 @@ package services
 
 import (
 	"time"
-
 	"github.com/fusic/skill-api/internal/models"
 	encryptor "github.com/fusic/skill-api/internal/pkg/crypto"
 	adaptor "github.com/fusic/skill-api/internal/repositories"
@@ -14,6 +13,7 @@ import (
 type LoanService interface {
 	GetByID(string) (models.LoanApplication, error)
 	Apply(models.ApplyLoanRequest) (models.ApplyLoanResponse, error)
+	GetAll(models.ListLoansQuery) (models.ListLoansResponse, error)
 }
 
 type loanService struct {
@@ -30,13 +30,8 @@ func (s *loanService) GetByID(applicationID string) (loanApplication models.Loan
 	if err != nil {
 		return models.LoanApplication{}, err
 	}
-	if loanApplication.FullName, err = s.encryptor.Decrypt(loanApplication.FullName); err != nil {
-		return models.LoanApplication{}, err
-	}
-	if loanApplication.PhoneNumber, err = s.encryptor.Decrypt(loanApplication.PhoneNumber); err != nil {
-		return models.LoanApplication{}, err
-	}
-	if loanApplication.Email, err = s.encryptor.Decrypt(loanApplication.Email); err != nil {
+
+	if err = s.decryptLoanSevice(&loanApplication); err != nil {
 		return models.LoanApplication{}, err
 	}
 
@@ -83,17 +78,50 @@ func (s *loanService) Apply(req models.ApplyLoanRequest) (models.ApplyLoanRespon
 	if app.Email, err = s.encryptor.Encrypt(app.Email); err != nil {
 		return models.ApplyLoanResponse{}, err
 	}
-	
+
 	if err := s.loanRepo.Apply(app); err != nil {
 		return models.ApplyLoanResponse{}, err
 	}
-
+	
 	return models.ApplyLoanResponse{
 		ApplicationID: app.ApplicationID,
 		Eligible:      app.Eligible,
 		Reason:        app.Reason,
 		Timestamp:     app.Timestamp,
+		}, nil
+	}
+	
+func (s *loanService) GetAll(q models.ListLoansQuery) (models.ListLoansResponse, error) {
+	apps, total, err := s.loanRepo.GetAll(q)
+	if err != nil {
+		return models.ListLoansResponse{}, err
+	}
+
+	for i := range apps {
+		err = s.decryptLoanSevice(&apps[i])
+		if err != nil {
+			return models.ListLoansResponse{}, err
+		}
+	}
+	
+	return models.ListLoansResponse{
+		Applications: apps,
+		Page: q.Page,
+		TotalPages: int((total + int64(q.Limit) - 1) / int64(q.Limit)), // (20 + 3 -1)/3 = 7
 	}, nil
+}
+	
+func (s *loanService) decryptLoanSevice(app *models.LoanApplication) (err error) {
+	if app.FullName, err = s.encryptor.Decrypt(app.FullName); err != nil {
+		return err
+	}
+	if app.PhoneNumber, err = s.encryptor.Decrypt(app.PhoneNumber); err != nil {
+		return err
+	}
+	if app.Email, err = s.encryptor.Decrypt(app.Email); err != nil {
+		return err
+	}
+	return nil
 }
 
 // TODO: implement. Generate UUID applicationId, evaluate eligibility rules (see PROJECT.md),

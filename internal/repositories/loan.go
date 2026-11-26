@@ -2,18 +2,17 @@ package adaptor
 
 import (
 	"github.com/fusic/skill-api/internal/models"
-	// encryptor "github.com/fusic/skill-api/internal/pkg/crypto"
 	"gorm.io/gorm"
 )
 
 type LoanRepository interface {
-	GetByID(string)	(models.LoanApplication, error)
+	GetByID(string) (models.LoanApplication, error)
 	Apply(models.LoanApplication) error
+	GetAll(models.ListLoansQuery) ([]models.LoanApplication, int64, error)
 }
 
 type loanRepository struct {
 	db *gorm.DB
-	// enc encryptor.Encryptor
 }
 
 func NewLoanRepository(db *gorm.DB) LoanRepository {
@@ -26,18 +25,23 @@ func (r *loanRepository) GetByID(appId string) (loanApplication models.LoanAppli
 }
 
 func (r *loanRepository) Apply(loanApp models.LoanApplication) (err error) {
-	// loanApp.FullName, err = r.enc.Encrypt(loanApp.FullName)
-	// if err != nil {
-	// 	return err
-	// }
-	// loanApp.PhoneNumber, err = r.enc.Encrypt(loanApp.PhoneNumber)
-	// if err != nil {
-	// 	return err
-	// }
-	// loanApp.Email, err = r.enc.Encrypt(loanApp.Email)
-	// if err != nil {
-	// 	return err
-	// }
-	return 	r.db.Create(&loanApp).Error
+
+	return r.db.Create(&loanApp).Error
 }
+
+func (r *loanRepository) GetAll(q models.ListLoansQuery) (loanApp []models.LoanApplication, total int64, err error) {
+	tx := r.db.Model(&models.LoanApplication{}).Session(&gorm.Session{})
+	if q.Eligible != nil {
+		tx = tx.Where("eligible = ?", *q.Eligible)
+	}
+	if q.Purpose != "" {
+		tx = tx.Where("loan_purpose = ?", q.Purpose)
+	}
+	if err = tx.Count(&total).Error; err != nil {
+		return []models.LoanApplication{}, 0, err
+	}
+	err = tx.Limit(q.Limit).Offset((q.Page - 1) * q.Limit).Find(&loanApp).Error
+	return loanApp, total, err
+}
+
 // TODO: implement to support Apply, GetByID, List methods. Use MySQL database with GORM.
