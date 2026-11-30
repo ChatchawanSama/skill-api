@@ -13,7 +13,7 @@ type ApplyLoanResponse struct {
 	Timestamp     time.Time `json:"timestamp"`
 }
 
-type ListLoansResponse struct { //แยก loan application สำหรับ response
+type ListLoansResponse struct {
 	Applications []entities.LoanApplication `json:"applications"`
 	Page         int                        `json:"page"`
 	TotalPages   int                        `json:"totalPages"`

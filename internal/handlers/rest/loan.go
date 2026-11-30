@@ -31,7 +31,6 @@ func (h *loanHandler) Apply(c echo.Context) error {
 			"reason":  err.Error(),
 		})
 	}
-
 	if err := c.Validate(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "Invalid request body",
@@ -49,19 +48,19 @@ func (h *loanHandler) Apply(c echo.Context) error {
 		Email:         req.Email,
 	}
 
-	loanRes, err := h.loanSrv.Apply(applyLoanReq)
+	result, err := h.loanSrv.Apply(applyLoanReq)
 	if err != nil {
 		return c.JSON(http.StatusOK, echo.Map{
 			"message": "Loan apply fail!",
 			"reason":  err.Error(),
 		})
 	}
-	return c.JSON(http.StatusOK, loanRes)
+	return c.JSON(http.StatusOK, result)
 }
 
 func (h *loanHandler) GetByID(c echo.Context) error {
 	applicationId := c.Param("applicationId")
-	loanAppRes, err := h.loanSrv.GetByID(applicationId)
+	loanApp, err := h.loanSrv.GetByID(applicationId)
 	if err != nil {
 		return c.JSON(http.StatusNotFound, echo.Map{
 			"message": "Loan application not found",
@@ -70,17 +69,17 @@ func (h *loanHandler) GetByID(c echo.Context) error {
 	}
 
 	response := dto.LoanApplicationResponse{
-		ApplicationID: loanAppRes.ApplicationID,
-		FullName: loanAppRes.FullName,
-		MonthlyIncome: loanAppRes.MonthlyIncome,
-		LoanAmount: loanAppRes.LoanAmount,
-		LoanPurpose: loanAppRes.LoanPurpose,
-		Age: loanAppRes.Age,
-		PhoneNumber: loanAppRes.PhoneNumber,
-		Email: loanAppRes.Email,
-		Eligible: loanAppRes.Eligible,
-		Reason: loanAppRes.Reason,
-		Timestamp: loanAppRes.Timestamp,
+		ApplicationID: loanApp.ApplicationID,
+		FullName: loanApp.FullName,
+		MonthlyIncome: loanApp.MonthlyIncome,
+		LoanAmount: loanApp.LoanAmount,
+		LoanPurpose: loanApp.LoanPurpose,
+		Age: loanApp.Age,
+		PhoneNumber: loanApp.PhoneNumber,
+		Email: loanApp.Email,
+		Eligible: loanApp.Eligible,
+		Reason: loanApp.Reason,
+		Timestamp: loanApp.Timestamp,
 	}
 
 	return c.JSON(http.StatusOK, response)
@@ -110,7 +109,7 @@ func (h *loanHandler) GetAll(c echo.Context) (err error) {
 		Purpose: query.Purpose,
 	}
 
-	loanRes, err := h.loanSrv.GetAll(queryReq)
+	result, err := h.loanSrv.GetAll(queryReq)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, echo.Map{
 			"error": err.Error(),
@@ -118,9 +117,9 @@ func (h *loanHandler) GetAll(c echo.Context) (err error) {
 	}
 
 	response := dto.ListLoansResponse{
-		Applications: loanRes.Applications,
-		Page: loanRes.Page,
-		TotalPages: loanRes.TotalPages,
+		Applications: result.Applications,
+		Page: result.Page,
+		TotalPages: result.TotalPages,
 	}
 
 	return c.JSON(http.StatusOK, response)

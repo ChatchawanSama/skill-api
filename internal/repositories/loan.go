@@ -1,4 +1,4 @@
-package adaptor
+package repositories
 
 import (
 	"github.com/fusic/skill-api/internal/entities"
@@ -7,9 +7,9 @@ import (
 )
 
 type LoanRepository interface { // outbound port
-	Apply(entities.LoanApplication) error
+	Create(entities.LoanApplication) error
 	GetByID(string) (entities.LoanApplication, error)
-	GetAll(entities.ListLoansQuery) ([]entities.LoanApplication, int64, error)
+	List(entities.ListLoansQuery) ([]entities.LoanApplication, int64, error)
 }
 
 type loanRepository struct {
@@ -20,30 +20,30 @@ func NewLoanRepository(db *gorm.DB) LoanRepository {
 	return &loanRepository{db: db}
 }
 
-func (r *loanRepository) GetByID(appId string) (entities.LoanApplication, error) {
-	var loanAppData models.LoanApplication
-	if err := r.db.First(&loanAppData, "application_id = ?", appId).Error; err != nil {
+func (r *loanRepository) GetByID(applicationID string) (entities.LoanApplication, error) {
+	var record models.LoanApplication
+	if err := r.db.First(&record, "application_id = ?", applicationID).Error; err != nil {
 		return entities.LoanApplication{}, err
 	}
 
 	loanApplication := entities.LoanApplication{
-		ApplicationID: loanAppData.ApplicationID,
-		FullName: loanAppData.FullName,
-		MonthlyIncome: loanAppData.MonthlyIncome,
-		LoanAmount: loanAppData.LoanAmount,
-		LoanPurpose: loanAppData.LoanPurpose,
-		Age: loanAppData.Age,
-		PhoneNumber: loanAppData.PhoneNumber,
-		Email: loanAppData.Email,
-		Eligible: loanAppData.Eligible,
-		Reason: loanAppData.Reason,
+		ApplicationID: record.ApplicationID,
+		FullName: record.FullName,
+		MonthlyIncome: record.MonthlyIncome,
+		LoanAmount: record.LoanAmount,
+		LoanPurpose: record.LoanPurpose,
+		Age: record.Age,
+		PhoneNumber: record.PhoneNumber,
+		Email: record.Email,
+		Eligible: record.Eligible,
+		Reason: record.Reason,
 	}
 
 	return loanApplication, nil
 }
-// repository รับ entity เข้ามา เพราะ service กับ repository คุยกันผ่าน entity
-func (r *loanRepository) Apply(loanApp entities.LoanApplication) (err error) {
-	loanAppRepo := models.LoanApplication{
+
+func (r *loanRepository) Create(loanApp entities.LoanApplication) (err error) {
+	record := models.LoanApplication{
 		ApplicationID: loanApp.ApplicationID,
 		FullName: loanApp.FullName,
 		MonthlyIncome: loanApp.MonthlyIncome,
@@ -56,10 +56,10 @@ func (r *loanRepository) Apply(loanApp entities.LoanApplication) (err error) {
 		Reason: loanApp.Reason,
 		Timestamp: loanApp.Timestamp,
 	}
-	return r.db.Create(&loanAppRepo).Error
+	return r.db.Create(&record).Error
 }
 
-func (r *loanRepository) GetAll(q entities.ListLoansQuery) (loanApps []entities.LoanApplication, total int64, err error) {
+func (r *loanRepository) List(q entities.ListLoansQuery) (loanApps []entities.LoanApplication, total int64, err error) {
 	tx := r.db.Model(&models.LoanApplication{}).Session(&gorm.Session{})
 	if q.Eligible != nil {
 		tx = tx.Where("eligible = ?", *q.Eligible)

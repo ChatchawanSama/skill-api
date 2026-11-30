@@ -1,6 +1,7 @@
 package services
 
 import (
+	"time"
 
 	"github.com/fusic/skill-api/internal/constants"
 	"github.com/fusic/skill-api/internal/entities"
@@ -50,9 +51,10 @@ func (s *loanService) Apply(request entities.ApplyLoanRequest) (response entitie
 		Email:         request.Email,
 		Eligible:      eligible,
 		Reason:        reason,
+		Timestamp:     time.Now(),
 	}
 
-	if err := s.loanRepo.Apply(loanApplication); err != nil {
+	if err := s.loanRepo.Create(loanApplication); err != nil {
 		return entities.ApplyLoanResponse{}, err
 	}
 
@@ -115,6 +117,7 @@ func (s *loanService) GetByID(applicationID string) (response entities.LoanAppli
 		Email:         loanApplication.Email,
 		Eligible:      loanApplication.Eligible,
 		Reason:        loanApplication.Reason,
+		Timestamp:     loanApplication.Timestamp,
 	}
 
 	return response, nil
@@ -128,7 +131,7 @@ func (s *loanService) GetAll(queryReq entities.ListLoansQueryRequest) (response 
 		Purpose:  queryReq.Purpose,
 	}
 
-	loanApps, total, err := s.loanRepo.GetAll(listLoanQuery)
+	loanApps, total, err := s.loanRepo.List(listLoanQuery)
 	if err != nil {
 		return entities.ListLoansResponse{}, err
 	}

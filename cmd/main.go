@@ -69,16 +69,16 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	encryptor, err := encryptor.NewAES(key)
+	aesCipher, err := encryptor.NewAES(key)
 	if err != nil {
 		panic(err)
 	}
 
-	repositoryDB := adaptor.NewLoanRepository(db)
-	service := services.NewLoanService(repositoryDB, encryptor)
-	loanHandler := rest.NewLoanHandler(service)
+	loanRepo := adaptor.NewLoanRepository(db)
+	loanService := services.NewLoanService(loanRepo, aesCipher)
+	loanHandler := rest.NewLoanHandler(loanService)
 	
-	server := rest.NewHttpServer(conf, echo.New(), loanHandler)
+	server := rest.NewHttpServer(conf, echo.New(), loanHandler, rest.NewValidator())
 
 	server.Start(conf.Server.Address)
 }

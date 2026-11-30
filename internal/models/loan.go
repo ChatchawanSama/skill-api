@@ -5,12 +5,10 @@ import (
 	"github.com/fusic/skill-api/internal/constants"
 )
 
-
-
 type LoanApplication struct {
 	ApplicationID string                `gorm:"column:application_id;primaryKey"`
 	FullName      string                `gorm:"column:full_name;size:255;not null"`
-	MonthlyIncome float64               `gorm:"column:monthly_income"` // gorm tag ทุกๆ column, table name, no json tag
+	MonthlyIncome float64               `gorm:"column:monthly_income"`
 	LoanAmount    float64               `gorm:"column:loan_amount"`
 	LoanPurpose   constants.LoanPurpose `gorm:"column:loan_purpose"`
 	Age           int                   `gorm:"column:age"`

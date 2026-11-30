@@ -6,8 +6,8 @@ import (
 )
 
 type HttpServer struct {
-	config *config.AppConfig
-	server *echo.Echo
+	config      *config.AppConfig
+	server      *echo.Echo
 	loanHandler LoanHandler
 }
 
@@ -15,20 +15,21 @@ func NewHttpServer(
 	cfg *config.AppConfig,
 	server *echo.Echo,
 	loanHandler LoanHandler,
+	validator *CustomValidator,
 ) *HttpServer {
-	server.Validator = NewValidator()
 	h := &HttpServer{
-		config: cfg,
-		server: server,
+		config:      cfg,
+		server:      server,
 		loanHandler: loanHandler,
 	}
+	h.server.Validator = validator
 	h.InitRoutes()
 	return h
 }
 
 func (h *HttpServer) InitRoutes() {
 	e := h.server
-
+	
 	e.GET("/health", NewHealthCheckHandler().HealthCheck)
 
 	v1 := e.Group("/api/v1")
