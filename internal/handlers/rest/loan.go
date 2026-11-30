@@ -3,7 +3,6 @@ package rest
 import (
 	"net/http"
 
-	"github.com/fusic/skill-api/internal/constants"
 	"github.com/fusic/skill-api/internal/dto"
 	"github.com/fusic/skill-api/internal/entities"
 	"github.com/fusic/skill-api/internal/services"
@@ -24,7 +23,6 @@ func NewLoanHandler(loanSrv services.LoanService) LoanHandler {
 	return &loanHandler{loanSrv}
 }
 
-
 func (h *loanHandler) Apply(c echo.Context) error {
 	var req dto.ApplyLoanRequest
 	if err := c.Bind(&req); err != nil {
@@ -33,7 +31,7 @@ func (h *loanHandler) Apply(c echo.Context) error {
 			"reason":  err.Error(),
 		})
 	}
-	
+
 	if err := c.Validate(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "Invalid request body",
@@ -42,15 +40,15 @@ func (h *loanHandler) Apply(c echo.Context) error {
 	}
 
 	applyLoanReq := entities.ApplyLoanRequest{
-		FullName: req.FullName,
+		FullName:      req.FullName,
 		MonthlyIncome: req.MonthlyIncome,
-		LoanAmount: req.LoanAmount,
-		LoanPurpose: constants.LoanPurpose(req.LoanPurpose),
-		Age: req.Age,
-		PhoneNumber: req.PhoneNumber,
-		Email: req.Email,
+		LoanAmount:    req.LoanAmount,
+		LoanPurpose:   req.LoanPurpose,
+		Age:           req.Age,
+		PhoneNumber:   req.PhoneNumber,
+		Email:         req.Email,
 	}
-	
+
 	loanRes, err := h.loanSrv.Apply(applyLoanReq)
 	if err != nil {
 		return c.JSON(http.StatusOK, echo.Map{

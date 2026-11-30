@@ -1,9 +1,11 @@
 package services
 
 import (
+	"github.com/fusic/skill-api/internal/constants"
 	"github.com/fusic/skill-api/internal/entities"
 	encryptor "github.com/fusic/skill-api/internal/pkg/crypto"
 	adaptor "github.com/fusic/skill-api/internal/repositories"
+	"github.com/google/uuid"
 )
 
 //go:generate mockery --name LoanService --output ./mocks
@@ -15,7 +17,7 @@ type LoanService interface { // inbound port
 }
 
 type loanService struct {
-	loanRepo adaptor.LoanRepository
+	loanRepo  adaptor.LoanRepository
 	encryptor encryptor.Encryptor
 }
 
@@ -23,32 +25,66 @@ func NewLoanService(loanRepo adaptor.LoanRepository, encryptor encryptor.Encrypt
 	return &loanService{loanRepo, encryptor}
 }
 
+func (s *loanService) Apply(request entities.ApplyLoanRequest) (response entities.ApplyLoanResponse, err error) {
+	eligible, reason := checkEligibility(request)
 
-func (s *loanService) Apply(request entities.ApplyLoanRequest) (entities.ApplyLoanResponse, error) {
-	loanApplication := entities.NewLoanApplication(
-		request.FullName,
-		request.MonthlyIncome,
-		request.LoanAmount,
-		request.LoanPurpose,
-		request.Age,
-		request.PhoneNumber,
-		request.Email,
-	)
-	
-	if err := s.encryptLoan(&loanApplication); err != nil {
+	loanApplication := entities.LoanApplication{
+		ApplicationID: uuid.NewString(),
+		FullName:      request.FullName,
+		MonthlyIncome: request.MonthlyIncome,
+		LoanAmount:    request.LoanAmount,
+		LoanPurpose:   constants.LoanPurpose(request.LoanPurpose),
+		Age:           request.Age,
+		PhoneNumber:   request.PhoneNumber,
+		Email:         request.Email,
+		Eligible:      eligible,
+		Reason:        reason,
+	}
+
+	if loanApplication.FullName, err = s.encryptor.Decrypt(loanApplication.FullName); err != nil {
 		return entities.ApplyLoanResponse{}, err
 	}
-	
+	if loanApplication.PhoneNumber, err = s.encryptor.Decrypt(loanApplication.PhoneNumber); err != nil {
+		return entities.ApplyLoanResponse{}, err
+	}
+	if loanApplication.Email, err = s.encryptor.Decrypt(loanApplication.Email); err != nil {
+		return entities.ApplyLoanResponse{}, err
+	}
+
 	if err := s.loanRepo.Apply(loanApplication); err != nil {
 		return entities.ApplyLoanResponse{}, err
 	}
 
-	return entities.ApplyLoanResponse{
-		ApplicationID: loanApplication.ApplicationID(),
-		Eligible: loanApplication.Eligibility(),
-		Reason: loanApplication.Reason(),
-		Timestamp: loanApplication.Timestamp(),
-	}, nil
+	response = entities.ApplyLoanResponse{
+		ApplicationID: loanApplication.ApplicationID,
+		Eligible:      loanApplication.Eligible,
+		Reason:        loanApplication.Reason,
+		Timestamp:     loanApplication.Timestamp,
+	}
+
+	return response, nil
+}
+
+func checkEligibility(request entities.ApplyLoanRequest) (eligible bool, reason string) {
+	switch {
+	case request.MonthlyIncome < constants.EligibilityMinIncome:
+		reason = constants.EligibilityReasonInsufficientIncome
+
+	case request.Age < constants.EligibilityMinAge || request.Age > constants.EligibilityMaxAge:
+		reason = constants.EligibilityReasonAgeOutOfRange
+
+	case constants.LoanPurpose(request.LoanPurpose) == constants.EligibilityUnsupportedPurpose:
+		reason = constants.EligibilityReasonBusinessNotSupported
+
+	case request.LoanAmount > request.MonthlyIncome*constants.EligibilityIncomeMultiplier:
+		reason = constants.EligibilityReasonLoanAmountTooHigh
+
+	default:
+		reason = constants.EligibilityReasonEligible
+	}
+
+	eligible = reason == constants.EligibilityReasonEligible
+	return eligible, reason
 }
 
 // func (s *loanService) GetByID(applicationID string) (loanApplication models.LoanApplication, err error) {
@@ -69,55 +105,21 @@ func (s *loanService) Apply(request entities.ApplyLoanRequest) (entities.ApplyLo
 // 	if err != nil {
 // 		return dto.ListLoansResponse{}, err
 // 	}
-	
+
 // 	for i := range apps {
 // 		err = s.decryptLoanSevice(&apps[i])
 // 		if err != nil {
 // 			return dto.ListLoansResponse{}, err
 // 		}
 // 	}
-	
+
 // 	return dto.ListLoansResponse{
 // 		Applications: apps,
 // 		Page: q.Page,
 // 		TotalPages: int((total + int64(q.Limit) - 1) / int64(q.Limit)), // (20 + 3 -1)/3 = 7
 // 		}, nil
 // 	}
-	
-func (s *loanService) encryptLoan(loanApplication *entities.LoanApplication) (err error) {
-	var fullName, phoneNumber, email string 
-	if fullName, err = s.encryptor.Encrypt(loanApplication.FullName()); err != nil { // function ได้
-		return err
-	}
-	if phoneNumber, err = s.encryptor.Encrypt(loanApplication.PhoneNumber()); err != nil {
-		return err
-	}
-	if email, err = s.encryptor.Encrypt(loanApplication.Email()); err != nil {
-		return err
-	}
-	
-	loanApplication.SetFullName(fullName)
-	loanApplication.SetPhoneNumber(phoneNumber)
-	loanApplication.SetEmail(email)
-	return nil
-}
-	
-func (s *loanService) decryptLoanSevice(app *entities.LoanApplication) (err error) {
-		var fullName, phoneNumber, email string 
-	if fullName, err = s.encryptor.Decrypt(app.FullName()); err != nil {
-		return err
-	}
-	if phoneNumber, err = s.encryptor.Decrypt(app.PhoneNumber()); err != nil {
-		return err
-	}
-	if email, err = s.encryptor.Decrypt(app.Email()); err != nil {
-		return err
-	}
-	app.SetFullName(fullName)
-	app.SetPhoneNumber(phoneNumber)
-	app.SetEmail(email)
-	return nil
-}
+
 
 // TODO: implement. Generate UUID applicationId, evaluate eligibility rules (see PROJECT.md),
 // set timestamp in Asia/Bangkok, persist via repo.Apply, return ApplyLoanResponse.

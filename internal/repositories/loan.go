@@ -27,17 +27,17 @@ func (r *loanRepository) GetByID(appId string) (loanApplication models.LoanAppli
 // repository รับ entity เข้ามา เพราะ service กับ repository คุยกันผ่าน entity
 func (r *loanRepository) Apply(loanApp entities.LoanApplication) (err error) {
 	loanAppRepo := models.LoanApplication{
-		ApplicationID: loanApp.ApplicationID(),
-		FullName: loanApp.FullName(),
-		MonthlyIncome: loanApp.MonthlyIncome(),
-		LoanAmount: loanApp.LoanAmount(),
-		LoanPurpose: loanApp.LoanPurpose(),
-		Age: loanApp.Age(),
-		PhoneNumber: loanApp.PhoneNumber(),
-		Email: loanApp.Email(),
-		Eligible: loanApp.Eligibility(),
-		Reason: loanApp.Reason(),
-		Timestamp: loanApp.Timestamp(),
+		ApplicationID: loanApp.ApplicationID,
+		FullName: loanApp.FullName,
+		MonthlyIncome: loanApp.MonthlyIncome,
+		LoanAmount: loanApp.LoanAmount,
+		LoanPurpose: loanApp.LoanPurpose,
+		Age: loanApp.Age,
+		PhoneNumber: loanApp.PhoneNumber,
+		Email: loanApp.Email,
+		Eligible: loanApp.Eligible,
+		Reason: loanApp.Reason,
+		Timestamp: loanApp.Timestamp,
 	}
 	return r.db.Create(&loanAppRepo).Error
 }

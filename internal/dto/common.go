@@ -1,4 +1,4 @@
-package models
+package dto
 
 type AppResponse struct {
 	Status string      `json:"status"`
