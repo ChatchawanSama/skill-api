@@ -24,7 +24,7 @@ type ListLoansQuery struct {
 	Limit    int    `query:"limit" validate:"gte=1"`
 	Eligible *bool  `query:"eligible" validate:"omitempty"`
 	Purpose  string `query:"purpose" validate:"omitempty,loan_purpose"` // onitempty คือ ถ้า data ที่เข้ามาเป็นค่าว่าง จะไม่ validate ต่อ
-}
+}	
 
 type ApplyLoanRequest struct {
 	FullName      string  `json:"fullName" validate:"required,min=2,max=255"`
@@ -37,15 +37,15 @@ type ApplyLoanRequest struct {
 }
 
 type LoanApplicationResponse struct {
-	ApplicationID string
-	FullName      string
-	MonthlyIncome float64
-	LoanAmount    float64
-	LoanPurpose   string
-	Age           int
-	PhoneNumber   string
-	Email         string
-	Eligible      bool
-	Reason        string
-	Timestamp     time.Time
+	ApplicationID string	`json:"applicationId"`
+	FullName      string	`json:"fullName"`
+	MonthlyIncome float64	`json:"monthlyIncome"`
+	LoanAmount    float64	`json:"loanAmount"`
+	LoanPurpose   string	`json:"loanPurpose"`
+	Age           int		`json:"age"`
+	PhoneNumber   string	`json:"phoneNumber"`
+	Email         string	`json:"email"`
+	Eligible      bool		`json:"eligible"`
+	Reason        string	`json:"reason"`
+	Timestamp     time.Time	`json:"timestamp"`
 }

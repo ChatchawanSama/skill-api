@@ -9,7 +9,7 @@ import (
 type LoanRepository interface { // outbound port
 	Apply(entities.LoanApplication) error
 	GetByID(string) (entities.LoanApplication, error)
-	// GetAll(models.ListLoansQuery) ([]models.LoanApplication, int64, error)
+	GetAll(entities.ListLoansQuery) ([]entities.LoanApplication, int64, error)
 }
 
 type loanRepository struct {
@@ -59,7 +59,7 @@ func (r *loanRepository) Apply(loanApp entities.LoanApplication) (err error) {
 	return r.db.Create(&loanAppRepo).Error
 }
 
-func (r *loanRepository) GetAll(q models.ListLoansQuery) (loanApp []models.LoanApplication, total int64, err error) {
+func (r *loanRepository) GetAll(q entities.ListLoansQuery) (loanApps []entities.LoanApplication, total int64, err error) {
 	tx := r.db.Model(&models.LoanApplication{}).Session(&gorm.Session{})
 	if q.Eligible != nil {
 		tx = tx.Where("eligible = ?", *q.Eligible)
@@ -68,10 +68,11 @@ func (r *loanRepository) GetAll(q models.ListLoansQuery) (loanApp []models.LoanA
 		tx = tx.Where("loan_purpose = ?", q.Purpose)
 	}
 	if err = tx.Count(&total).Error; err != nil {
-		return []models.LoanApplication{}, 0, err
+		return nil, 0, err
 	}
-	err = tx.Limit(q.Limit).Offset((q.Page - 1) * q.Limit).Find(&loanApp).Error
-	return loanApp, total, err
+	offset := (q.Page - 1) * q.Limit
+	err = tx.Limit(q.Limit).Offset(offset).Find(&loanApps).Error
+	return loanApps, total, err
 }
 
 // TODO: implement to support Apply, GetByID, List methods. Use MySQL database with GORM.

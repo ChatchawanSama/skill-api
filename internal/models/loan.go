@@ -20,11 +20,3 @@ type LoanApplication struct {
 	Reason        string                `gorm:"column:reason"`
 	Timestamp     time.Time             `gorm:"column:timestamp"`
 }
-
-
-type ListLoansQuery struct {
-	Page     int
-	Limit    int
-	Eligible *bool
-	Purpose  string
-}

@@ -1,6 +1,7 @@
 package services
 
 import (
+
 	"github.com/fusic/skill-api/internal/constants"
 	"github.com/fusic/skill-api/internal/entities"
 	encryptor "github.com/fusic/skill-api/internal/pkg/crypto"
@@ -13,7 +14,7 @@ import (
 type LoanService interface { // inbound port
 	Apply(entities.ApplyLoanRequest) (entities.ApplyLoanResponse, error)
 	GetByID(string) (entities.LoanApplicationResponse, error)
-	// GetAll(dto.ListLoansQuery) (dto.ListLoansResponse, error)
+	GetAll(entities.ListLoansQueryRequest) (entities.ListLoansResponse, error)
 }
 
 type loanService struct {
@@ -119,25 +120,45 @@ func (s *loanService) GetByID(applicationID string) (response entities.LoanAppli
 	return response, nil
 }
 
-// func (s *loanService) GetAll(q dto.ListLoansQuery) (dto.ListLoansResponse, error) {
-// 	apps, total, err := s.loanRepo.GetAll(q)
-// 	if err != nil {
-// 		return dto.ListLoansResponse{}, err
-// 	}
+func (s *loanService) GetAll(queryReq entities.ListLoansQueryRequest) (response entities.ListLoansResponse, err error) {
+	listLoanQuery := entities.ListLoansQuery{
+		Page:     queryReq.Page,
+		Limit:    queryReq.Limit,
+		Eligible: queryReq.Eligible,
+		Purpose:  queryReq.Purpose,
+	}
 
-// 	for i := range apps {
-// 		err = s.decryptLoanSevice(&apps[i])
-// 		if err != nil {
-// 			return dto.ListLoansResponse{}, err
-// 		}
-// 	}
+	loanApps, total, err := s.loanRepo.GetAll(listLoanQuery)
+	if err != nil {
+		return entities.ListLoansResponse{}, err
+	}
 
-// 	return dto.ListLoansResponse{
-// 		Applications: apps,
-// 		Page: q.Page,
-// 		TotalPages: int((total + int64(q.Limit) - 1) / int64(q.Limit)), // (20 + 3 -1)/3 = 7
-// 		}, nil
-// 	}
+	for i := range loanApps {
+		fullName, err := s.encryptor.Decrypt(loanApps[i].FullName)
+		if err != nil {
+			return entities.ListLoansResponse{}, err
+		}
+		phoneNumber, err := s.encryptor.Decrypt(loanApps[i].PhoneNumber)
+		if err != nil {
+			return entities.ListLoansResponse{}, err
+		}
+		email, err := s.encryptor.Decrypt(loanApps[i].Email)
+		if err != nil {
+			return entities.ListLoansResponse{}, err
+		}
+
+		loanApps[i].FullName = fullName
+		loanApps[i].PhoneNumber = phoneNumber
+		loanApps[i].Email = email
+	}
+
+	totalPages := int((total + int64(listLoanQuery.Limit) - 1) / int64(listLoanQuery.Limit))
+	return entities.ListLoansResponse{
+		Applications: loanApps,
+		Page:         listLoanQuery.Page,
+		TotalPages:   totalPages, // (20 + 3 -1)/3 = 7
+	}, nil
+}
 
 // TODO: implement. Generate UUID applicationId, evaluate eligibility rules (see PROJECT.md),
 // set timestamp in Asia/Bangkok, persist via repo.Apply, return ApplyLoanResponse.

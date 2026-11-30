@@ -12,7 +12,7 @@ import (
 type LoanHandler interface {
 	Apply(c echo.Context) error
 	GetByID(c echo.Context) error
-	// GetAll(c echo.Context) error
+	GetAll(c echo.Context) error
 }
 
 type loanHandler struct {
@@ -86,36 +86,45 @@ func (h *loanHandler) GetByID(c echo.Context) error {
 	return c.JSON(http.StatusOK, response)
 }
 
-// func (h *loanHandler) GetAll(c echo.Context) (err error) {
-// 	query := dto.ListLoansQuery{Page: 1, Limit: 10}
-// 	if err = c.Bind(&query); err != nil {
-// 		return c.JSON(http.StatusBadRequest, echo.Map{
-// 			"message": "Invalid query",
-// 			"reason":  err.Error(),
-// 		})
-// 	}
+func (h *loanHandler) GetAll(c echo.Context) (err error) {
+	query := dto.ListLoansQuery{Page: 1, Limit: 10}
 
-// 	if err = c.Validate(&query); err != nil {
-// 		return c.JSON(http.StatusBadRequest, echo.Map{
-// 			"message": "invalid query",
-// 			"reason":  err.Error(),
-// 		})
-// 	}
+	if err = c.Bind(&query); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "Invalid query",
+			"reason":  err.Error(),
+		})
+	}
 
-// 	loanRes, err := h.loanSrv.GetAll(query)
-// 	if err != nil {
-// 		return c.JSON(http.StatusInternalServerError, echo.Map{
-// 			"error": err.Error(),
-// 		})
-// 	}
+	if err = c.Validate(&query); err != nil {
+		return c.JSON(http.StatusBadRequest, echo.Map{
+			"message": "invalid query",
+			"reason":  err.Error(),
+		})
+	}
 
-// 	return c.JSON(http.StatusOK, loanRes)
-// }
+	queryReq := entities.ListLoansQueryRequest{
+		Page: query.Page,
+		Limit: query.Limit,
+		Eligible: query.Eligible,
+		Purpose: query.Purpose,
+	}
 
-// {
-//   "message": "Invalid request body",
-//   "reason": "missing required fields: fullName, monthlyIncome, loanAmount, loanPurpose, age, phoneNumber, email"
-// }
+	loanRes, err := h.loanSrv.GetAll(queryReq)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, echo.Map{
+			"error": err.Error(),
+		})
+	}
+
+	response := dto.ListLoansResponse{
+		Applications: loanRes.Applications,
+		Page: loanRes.Page,
+		TotalPages: loanRes.TotalPages,
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
 
 // TODO: implement. Bind models.ApplyLoanRequest, validate, call h.svc.Apply.
 // Success: 200 + ApplyLoanResponse. Bad request: 400 + {message:"Invalid request body", reason:...}.

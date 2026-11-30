@@ -50,3 +50,23 @@ type LoanApplicationResponse struct {
 	Reason        string
 	Timestamp     time.Time
 }
+
+type ListLoansQueryRequest struct {
+	Page     int
+	Limit    int
+	Eligible *bool
+	Purpose  string
+}
+
+type ListLoansQuery struct {
+	Page     int
+	Limit    int
+	Eligible *bool
+	Purpose  string
+}
+
+type ListLoansResponse struct {
+	Applications []LoanApplication
+	Page         int
+	TotalPages   int
+}
