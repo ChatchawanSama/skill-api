@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/fusic/skill-api/internal/models"
+	"github.com/fusic/skill-api/internal/constants"
 	"github.com/go-playground/validator/v10"
 )
 
@@ -20,9 +20,8 @@ func NewValidator() *CustomValidator {
 	v.RegisterTagNameFunc(func(field reflect.StructField) string {
 		return strings.Split(field.Tag.Get("json"), ",")[0]
 	})
-
 	v.RegisterValidation("loan_purpose", func(fl validator.FieldLevel) bool {
-		return slices.Contains(models.ValidLoanPurposes(), models.LoanPurpose(fl.Field().String()))
+		return slices.Contains(constants.ValidLoanPurposes(), constants.LoanPurpose(fl.Field().String()))
 	})
 	return &CustomValidator{v}
 }
@@ -36,15 +35,10 @@ func (cv *CustomValidator) Validate(i interface{}) error {
 	var verrs validator.ValidationErrors
 	if !errors.As(err, &verrs) {
 		return err
-		// return echo.NewHTTPError(http.StatusBadRequest, echo.Map{
-		// 	"message": "Invalid request body",
-		// 	"reason": err.Error(),
-		// })		
 	}
 
 	var missing, invalid []string
 	for _, fieldErr := range verrs {
-
 		if fieldErr.Tag() == "required" {
 			missing = append(missing, fieldErr.Field())
 		} else {
@@ -60,9 +54,4 @@ func (cv *CustomValidator) Validate(i interface{}) error {
 	}
 
 	return errors.New(errMsg)
-
-	// return echo.NewHTTPError(http.StatusBadRequest, echo.Map{
-	// 	"message": "Invalid request body",
-	// 	"reason": errMsg,
-	// })
 }

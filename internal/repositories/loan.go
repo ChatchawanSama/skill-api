@@ -1,14 +1,15 @@
 package adaptor
 
 import (
+	"github.com/fusic/skill-api/internal/entities"
 	"github.com/fusic/skill-api/internal/models"
 	"gorm.io/gorm"
 )
 
-type LoanRepository interface {
-	GetByID(string) (models.LoanApplication, error)
-	Apply(models.LoanApplication) error
-	GetAll(models.ListLoansQuery) ([]models.LoanApplication, int64, error)
+type LoanRepository interface { // outbound port
+	Apply(entities.LoanApplication) error
+	// GetByID(string) (models.LoanApplication, error)
+	// GetAll(models.ListLoansQuery) ([]models.LoanApplication, int64, error)
 }
 
 type loanRepository struct {
@@ -23,10 +24,22 @@ func (r *loanRepository) GetByID(appId string) (loanApplication models.LoanAppli
 	err = r.db.First(&loanApplication, "application_id = ?", appId).Error
 	return loanApplication, err
 }
-
-func (r *loanRepository) Apply(loanApp models.LoanApplication) (err error) {
-
-	return r.db.Create(&loanApp).Error
+// repository รับ entity เข้ามา เพราะ service กับ repository คุยกันผ่าน entity
+func (r *loanRepository) Apply(loanApp entities.LoanApplication) (err error) {
+	loanAppRepo := models.LoanApplication{
+		ApplicationID: loanApp.ApplicationID(),
+		FullName: loanApp.FullName(),
+		MonthlyIncome: loanApp.MonthlyIncome(),
+		LoanAmount: loanApp.LoanAmount(),
+		LoanPurpose: loanApp.LoanPurpose(),
+		Age: loanApp.Age(),
+		PhoneNumber: loanApp.PhoneNumber(),
+		Email: loanApp.Email(),
+		Eligible: loanApp.Eligibility(),
+		Reason: loanApp.Reason(),
+		Timestamp: loanApp.Timestamp(),
+	}
+	return r.db.Create(&loanAppRepo).Error
 }
 
 func (r *loanRepository) GetAll(q models.ListLoansQuery) (loanApp []models.LoanApplication, total int64, err error) {

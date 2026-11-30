@@ -1,18 +1,19 @@
 package rest
 
 import (
-	"fmt"
 	"net/http"
 
-	"github.com/fusic/skill-api/internal/models"
+	"github.com/fusic/skill-api/internal/constants"
+	"github.com/fusic/skill-api/internal/dto"
+	"github.com/fusic/skill-api/internal/entities"
 	"github.com/fusic/skill-api/internal/services"
 	"github.com/labstack/echo/v4"
 )
 
 type LoanHandler interface {
-	GetByID(c echo.Context) error
 	Apply(c echo.Context) error
-	GetAll(c echo.Context) error
+	// GetByID(c echo.Context) error
+	// GetAll(c echo.Context) error
 }
 
 type loanHandler struct {
@@ -23,71 +24,80 @@ func NewLoanHandler(loanSrv services.LoanService) LoanHandler {
 	return &loanHandler{loanSrv}
 }
 
-func (h *loanHandler) GetByID(c echo.Context) error {
-	applicationId := c.Param("applicationId")
-	loan, err := h.loanSrv.GetByID(applicationId)
-	if err != nil {
-		return c.JSON(http.StatusNotFound, echo.Map{
-			"message": "Loan application not found",
-			"reason": "applicationId not found: " + applicationId,
-		})
-	}
-	return c.JSON(http.StatusOK, loan)
-}
 
 func (h *loanHandler) Apply(c echo.Context) error {
-	var req models.ApplyLoanRequest
+	var req dto.ApplyLoanRequest
 	if err := c.Bind(&req); err != nil {
-		fmt.Println(err)
 		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "Invalid request body",
-			"reason": err.Error(),
+			"reason":  err.Error(),
 		})
 	}
 	
 	if err := c.Validate(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, echo.Map{
 			"message": "Invalid request body",
-			"reason": err.Error(),
+			"reason":  err.Error(),
 		})
 	}
 
-	loanRes, err := h.loanSrv.Apply(req)
+	applyLoanReq := entities.ApplyLoanRequest{
+		FullName: req.FullName,
+		MonthlyIncome: req.MonthlyIncome,
+		LoanAmount: req.LoanAmount,
+		LoanPurpose: constants.LoanPurpose(req.LoanPurpose),
+		Age: req.Age,
+		PhoneNumber: req.PhoneNumber,
+		Email: req.Email,
+	}
+	
+	loanRes, err := h.loanSrv.Apply(applyLoanReq)
 	if err != nil {
 		return c.JSON(http.StatusOK, echo.Map{
 			"message": "Loan apply fail!",
-			"reason": err.Error(),
+			"reason":  err.Error(),
 		})
 	}
 	return c.JSON(http.StatusOK, loanRes)
 }
 
-func (h *loanHandler) GetAll(c echo.Context) (err error) {
-	query := models.ListLoansQuery{Page: 1, Limit: 10}
-	if err = c.Bind(&query); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "Invalid query",
-			"reason": err.Error(),
-		})
-	}
+// func (h *loanHandler) GetByID(c echo.Context) error {
+// 	applicationId := c.Param("applicationId")
+// 	loan, err := h.loanSrv.GetByID(applicationId)
+// 	if err != nil {
+// 		return c.JSON(http.StatusNotFound, echo.Map{
+// 			"message": "Loan application not found",
+// 			"reason":  "applicationId not found: " + applicationId,
+// 		})
+// 	}
+// 	return c.JSON(http.StatusOK, loan)
+// }
 
-	if err = c.Validate(&query); err != nil {
-		return c.JSON(http.StatusBadRequest, echo.Map{
-			"message": "invalid query",
-			"reason": err.Error(),
-		})
-	}
-	
-	loanRes, err := h.loanSrv.GetAll(query)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, echo.Map{
-			"error": err.Error(),
-		})
-	}
+// func (h *loanHandler) GetAll(c echo.Context) (err error) {
+// 	query := dto.ListLoansQuery{Page: 1, Limit: 10}
+// 	if err = c.Bind(&query); err != nil {
+// 		return c.JSON(http.StatusBadRequest, echo.Map{
+// 			"message": "Invalid query",
+// 			"reason":  err.Error(),
+// 		})
+// 	}
 
-	return c.JSON(http.StatusOK, loanRes)
-}
+// 	if err = c.Validate(&query); err != nil {
+// 		return c.JSON(http.StatusBadRequest, echo.Map{
+// 			"message": "invalid query",
+// 			"reason":  err.Error(),
+// 		})
+// 	}
 
+// 	loanRes, err := h.loanSrv.GetAll(query)
+// 	if err != nil {
+// 		return c.JSON(http.StatusInternalServerError, echo.Map{
+// 			"error": err.Error(),
+// 		})
+// 	}
+
+// 	return c.JSON(http.StatusOK, loanRes)
+// }
 
 // {
 //   "message": "Invalid request body",

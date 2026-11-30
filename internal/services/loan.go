@@ -1,19 +1,17 @@
 package services
 
 import (
-	"time"
-	"github.com/fusic/skill-api/internal/models"
+	"github.com/fusic/skill-api/internal/entities"
 	encryptor "github.com/fusic/skill-api/internal/pkg/crypto"
 	adaptor "github.com/fusic/skill-api/internal/repositories"
-	"github.com/google/uuid"
 )
 
 //go:generate mockery --name LoanService --output ./mocks
 
-type LoanService interface {
-	GetByID(string) (models.LoanApplication, error)
-	Apply(models.ApplyLoanRequest) (models.ApplyLoanResponse, error)
-	GetAll(models.ListLoansQuery) (models.ListLoansResponse, error)
+type LoanService interface { // inbound port
+	Apply(entities.ApplyLoanRequest) (entities.ApplyLoanResponse, error)
+	// GetByID(string) (models.LoanApplication, error)
+	// GetAll(dto.ListLoansQuery) (dto.ListLoansResponse, error)
 }
 
 type loanService struct {
@@ -25,100 +23,99 @@ func NewLoanService(loanRepo adaptor.LoanRepository, encryptor encryptor.Encrypt
 	return &loanService{loanRepo, encryptor}
 }
 
-func (s *loanService) GetByID(applicationID string) (loanApplication models.LoanApplication, err error) {
-	loanApplication, err = s.loanRepo.GetByID(applicationID)
-	if err != nil {
-		return models.LoanApplication{}, err
-	}
 
-	if err = s.decryptLoanSevice(&loanApplication); err != nil {
-		return models.LoanApplication{}, err
-	}
-
-	return loanApplication, err
-}
-
-func (s *loanService) Apply(req models.ApplyLoanRequest) (models.ApplyLoanResponse, error) {
-
-	app := models.LoanApplication{ // ชื่อ, ทำหลังจาก business logic
-		ApplicationID: uuid.NewString(),
-		FullName:      req.FullName,
-		MonthlyIncome: req.MonthlyIncome,
-		LoanAmount:    req.LoanAmount,
-		LoanPurpose:   models.LoanPurpose(req.LoanPurpose),
-		Age:           req.Age,
-		PhoneNumber:   req.PhoneNumber,
-		Email:         req.Email,
-		Eligible:      false,
-		Timestamp:     time.Now(), // ใช้ time.now ?
-		Reason:        "Eligible under base rules", // folder constance, path เดียวกับ service
-	}
-
-	if req.MonthlyIncome < 10000 { // function ได้
-		app.Reason = "Monthly income is insufficient" // สามารถสร้าง constance มาก่อนได้
-	} else if req.Age < 20 || req.Age > 60 {
-		app.Reason = "Age not in range (must be between 20-60)"
-	} else if req.LoanPurpose != "business" {
-		app.Reason = "Business loans not supported"
-	} else if req.LoanAmount > 12*req.MonthlyIncome {
-		app.Reason = "Loan amount cannot exceed 12 months of income"
-	} else {
-		app.Eligible = true
-	}
-
-	var err error
-	if app.FullName, err = s.encryptor.Encrypt(app.FullName); err != nil { // function ได้
-		return models.ApplyLoanResponse{}, err
-	}
-	if app.PhoneNumber, err = s.encryptor.Encrypt(app.PhoneNumber); err != nil {
-		return models.ApplyLoanResponse{}, err
-	}
-	if app.Email, err = s.encryptor.Encrypt(app.Email); err != nil {
-		return models.ApplyLoanResponse{}, err
-	}
-
-	if err := s.loanRepo.Apply(app); err != nil {
-		return models.ApplyLoanResponse{}, err
+func (s *loanService) Apply(request entities.ApplyLoanRequest) (entities.ApplyLoanResponse, error) {
+	loanApplication := entities.NewLoanApplication(
+		request.FullName,
+		request.MonthlyIncome,
+		request.LoanAmount,
+		request.LoanPurpose,
+		request.Age,
+		request.PhoneNumber,
+		request.Email,
+	)
+	
+	if err := s.encryptLoan(&loanApplication); err != nil {
+		return entities.ApplyLoanResponse{}, err
 	}
 	
-	return models.ApplyLoanResponse{
-		ApplicationID: app.ApplicationID,
-		Eligible:      app.Eligible,
-		Reason:        app.Reason,
-		Timestamp:     app.Timestamp,
-		}, nil
-	}
-	
-func (s *loanService) GetAll(q models.ListLoansQuery) (models.ListLoansResponse, error) {
-	apps, total, err := s.loanRepo.GetAll(q)
-	if err != nil {
-		return models.ListLoansResponse{}, err
+	if err := s.loanRepo.Apply(loanApplication); err != nil {
+		return entities.ApplyLoanResponse{}, err
 	}
 
-	for i := range apps {
-		err = s.decryptLoanSevice(&apps[i])
-		if err != nil {
-			return models.ListLoansResponse{}, err
-		}
-	}
-	
-	return models.ListLoansResponse{
-		Applications: apps,
-		Page: q.Page,
-		TotalPages: int((total + int64(q.Limit) - 1) / int64(q.Limit)), // (20 + 3 -1)/3 = 7
+	return entities.ApplyLoanResponse{
+		ApplicationID: loanApplication.ApplicationID(),
+		Eligible: loanApplication.Eligibility(),
+		Reason: loanApplication.Reason(),
+		Timestamp: loanApplication.Timestamp(),
 	}, nil
 }
+
+// func (s *loanService) GetByID(applicationID string) (loanApplication models.LoanApplication, err error) {
+// 	loanApplication, err = s.loanRepo.GetByID(applicationID)
+// 	if err != nil {
+// 		return models.LoanApplication{}, err
+// 	}
+
+// 	if err = s.decryptLoanSevice(&loanApplication); err != nil {
+// 		return models.LoanApplication{}, err
+// 	}
+
+// 	return loanApplication, err
+// }
+
+// func (s *loanService) GetAll(q dto.ListLoansQuery) (dto.ListLoansResponse, error) {
+// 	apps, total, err := s.loanRepo.GetAll(q)
+// 	if err != nil {
+// 		return dto.ListLoansResponse{}, err
+// 	}
 	
-func (s *loanService) decryptLoanSevice(app *models.LoanApplication) (err error) {
-	if app.FullName, err = s.encryptor.Decrypt(app.FullName); err != nil {
+// 	for i := range apps {
+// 		err = s.decryptLoanSevice(&apps[i])
+// 		if err != nil {
+// 			return dto.ListLoansResponse{}, err
+// 		}
+// 	}
+	
+// 	return dto.ListLoansResponse{
+// 		Applications: apps,
+// 		Page: q.Page,
+// 		TotalPages: int((total + int64(q.Limit) - 1) / int64(q.Limit)), // (20 + 3 -1)/3 = 7
+// 		}, nil
+// 	}
+	
+func (s *loanService) encryptLoan(loanApplication *entities.LoanApplication) (err error) {
+	var fullName, phoneNumber, email string 
+	if fullName, err = s.encryptor.Encrypt(loanApplication.FullName()); err != nil { // function ได้
 		return err
 	}
-	if app.PhoneNumber, err = s.encryptor.Decrypt(app.PhoneNumber); err != nil {
+	if phoneNumber, err = s.encryptor.Encrypt(loanApplication.PhoneNumber()); err != nil {
 		return err
 	}
-	if app.Email, err = s.encryptor.Decrypt(app.Email); err != nil {
+	if email, err = s.encryptor.Encrypt(loanApplication.Email()); err != nil {
 		return err
 	}
+	
+	loanApplication.SetFullName(fullName)
+	loanApplication.SetPhoneNumber(phoneNumber)
+	loanApplication.SetEmail(email)
+	return nil
+}
+	
+func (s *loanService) decryptLoanSevice(app *entities.LoanApplication) (err error) {
+		var fullName, phoneNumber, email string 
+	if fullName, err = s.encryptor.Decrypt(app.FullName()); err != nil {
+		return err
+	}
+	if phoneNumber, err = s.encryptor.Decrypt(app.PhoneNumber()); err != nil {
+		return err
+	}
+	if email, err = s.encryptor.Decrypt(app.Email()); err != nil {
+		return err
+	}
+	app.SetFullName(fullName)
+	app.SetPhoneNumber(phoneNumber)
+	app.SetEmail(email)
 	return nil
 }
 
