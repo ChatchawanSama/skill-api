@@ -8,7 +8,7 @@ import (
 
 type LoanRepository interface { // outbound port
 	Apply(entities.LoanApplication) error
-	// GetByID(string) (models.LoanApplication, error)
+	GetByID(string) (entities.LoanApplication, error)
 	// GetAll(models.ListLoansQuery) ([]models.LoanApplication, int64, error)
 }
 
@@ -20,9 +20,26 @@ func NewLoanRepository(db *gorm.DB) LoanRepository {
 	return &loanRepository{db: db}
 }
 
-func (r *loanRepository) GetByID(appId string) (loanApplication models.LoanApplication, err error) {
-	err = r.db.First(&loanApplication, "application_id = ?", appId).Error
-	return loanApplication, err
+func (r *loanRepository) GetByID(appId string) (entities.LoanApplication, error) {
+	var loanAppData models.LoanApplication
+	if err := r.db.First(&loanAppData, "application_id = ?", appId).Error; err != nil {
+		return entities.LoanApplication{}, err
+	}
+
+	loanApplication := entities.LoanApplication{
+		ApplicationID: loanAppData.ApplicationID,
+		FullName: loanAppData.FullName,
+		MonthlyIncome: loanAppData.MonthlyIncome,
+		LoanAmount: loanAppData.LoanAmount,
+		LoanPurpose: loanAppData.LoanPurpose,
+		Age: loanAppData.Age,
+		PhoneNumber: loanAppData.PhoneNumber,
+		Email: loanAppData.Email,
+		Eligible: loanAppData.Eligible,
+		Reason: loanAppData.Reason,
+	}
+
+	return loanApplication, nil
 }
 // repository รับ entity เข้ามา เพราะ service กับ repository คุยกันผ่าน entity
 func (r *loanRepository) Apply(loanApp entities.LoanApplication) (err error) {

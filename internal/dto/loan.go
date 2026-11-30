@@ -36,15 +36,16 @@ type ApplyLoanRequest struct {
 	Email         string  `json:"email" validate:"required,email"`
 }
 
-// func (alr ApplyLoanRequest) ToApplayLoanInput() services.ApplyLoanInput {
-// 	newApplyLoanInput :=  services.ApplyLoanInput {
-// 		FullName: alr.FullName,
-// 		MonthlyIncome: alr.MonthlyIncome,
-// 		LoanAmount: alr.LoanAmount,
-// 		LoanPurpose: constants.LoanPurpose(alr.LoanPurpose),
-// 		Age: alr.Age,
-// 		PhoneNumber: alr.PhoneNumber,
-// 		Email: alr.Email,
-// 	}
-// 	return newApplyLoanInput
-// }
+type LoanApplicationResponse struct {
+	ApplicationID string
+	FullName      string
+	MonthlyIncome float64
+	LoanAmount    float64
+	LoanPurpose   string
+	Age           int
+	PhoneNumber   string
+	Email         string
+	Eligible      bool
+	Reason        string
+	Timestamp     time.Time
+}

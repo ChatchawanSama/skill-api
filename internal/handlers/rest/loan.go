@@ -11,7 +11,7 @@ import (
 
 type LoanHandler interface {
 	Apply(c echo.Context) error
-	// GetByID(c echo.Context) error
+	GetByID(c echo.Context) error
 	// GetAll(c echo.Context) error
 }
 
@@ -59,17 +59,32 @@ func (h *loanHandler) Apply(c echo.Context) error {
 	return c.JSON(http.StatusOK, loanRes)
 }
 
-// func (h *loanHandler) GetByID(c echo.Context) error {
-// 	applicationId := c.Param("applicationId")
-// 	loan, err := h.loanSrv.GetByID(applicationId)
-// 	if err != nil {
-// 		return c.JSON(http.StatusNotFound, echo.Map{
-// 			"message": "Loan application not found",
-// 			"reason":  "applicationId not found: " + applicationId,
-// 		})
-// 	}
-// 	return c.JSON(http.StatusOK, loan)
-// }
+func (h *loanHandler) GetByID(c echo.Context) error {
+	applicationId := c.Param("applicationId")
+	loanAppRes, err := h.loanSrv.GetByID(applicationId)
+	if err != nil {
+		return c.JSON(http.StatusNotFound, echo.Map{
+			"message": "Loan application not found",
+			"reason":  "applicationId not found: " + applicationId,
+		})
+	}
+
+	response := dto.LoanApplicationResponse{
+		ApplicationID: loanAppRes.ApplicationID,
+		FullName: loanAppRes.FullName,
+		MonthlyIncome: loanAppRes.MonthlyIncome,
+		LoanAmount: loanAppRes.LoanAmount,
+		LoanPurpose: loanAppRes.LoanPurpose,
+		Age: loanAppRes.Age,
+		PhoneNumber: loanAppRes.PhoneNumber,
+		Email: loanAppRes.Email,
+		Eligible: loanAppRes.Eligible,
+		Reason: loanAppRes.Reason,
+		Timestamp: loanAppRes.Timestamp,
+	}
+
+	return c.JSON(http.StatusOK, response)
+}
 
 // func (h *loanHandler) GetAll(c echo.Context) (err error) {
 // 	query := dto.ListLoansQuery{Page: 1, Limit: 10}
